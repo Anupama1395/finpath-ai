@@ -56,6 +56,25 @@ in Demo mode (health card, projections) even when the Orchestrate agent is unrea
 FinPath AI is designed for anyone facing a real financial decision who needs an answer
 they can verify — not an estimate they have to trust.
 
+### Personal and team productivity
+
+FinPath AI directly addresses personal financial productivity. What previously required
+hours of manual spreadsheet work — building a debt payoff table, stress-testing a budget
+against an income shock, comparing savings strategies side by side — now takes a single
+five-minute conversational session. A user enters their numbers once and can ask unlimited
+follow-up questions in the same thread, with the agent always comparing the new result
+against the previous one. There is no context-switching between tools, no formula
+maintenance, and no risk of a miscalculation going unnoticed — the verification badge
+confirms every figure after each turn.
+
+For teams working on financial wellness programmes, FinPath AI's architecture also
+demonstrates a productivity pattern: deterministic tools registered on a shared
+Orchestrate instance mean any team member can query the same verified calculation
+engine through natural language, without writing code or maintaining spreadsheets.
+The 217-test suite and GitHub Actions CI pipeline mean the underlying math can be
+updated and re-deployed with confidence, keeping the shared tool reliable as assumptions
+change.
+
 ---
 
 ## Technology Statement
@@ -89,6 +108,12 @@ change in the project was made using Bob in Agent mode:
   profiles" section to the README.
 
 All sessions are logged in `bob_sessions/` with screenshots.
+
+Bob's contribution was itself a productivity demonstration: each session started with a
+plain-English instruction, Bob investigated the codebase, proposed the minimal change,
+applied it, and ran the tests — all without leaving the editor. The rate-validation bug
+fix, which could have taken hours to track down manually, was identified, patched, and
+regression-tested in a single Bob session.
 
 ### IBM watsonx Orchestrate
 
