@@ -2,144 +2,40 @@
 
 ---
 
-## Problem and Solution Statement
+## Written problem and solution statement
 
-### The challenge
+Millions of people make important financial decisions without personalized guidance. Someone may want to pay down debt, build savings, or plan for a major goal, but most calculators only address one part of their situation. General purpose chatbots can also provide financial numbers that sound convincing but may be inaccurate because they estimate or round without verification.
 
-Millions of people make consequential financial decisions — paying down debt, building
-savings, planning for a goal — with almost no personalised, trustworthy guidance. Generic
-online calculators ignore the user's full picture. Consumer chatbots and large language
-models produce financial figures that sound authoritative but are frequently wrong: they
-estimate, round, interpolate, and confabulate without any mechanism for verification. A
-user asking "how long will it take to pay off my debt?" deserves an exact, reproducible
-answer tied to their actual numbers — not a confident guess.
+FinPath AI was created to address this problem. It is a personal finance copilot built with IBM watsonx Orchestrate. Its purpose is to provide personalized financial reasoning that users can verify and understand.
 
-The core problem is not a lack of financial information. It is a lack of **grounded,
-verifiable, personalised financial reasoning** that a non-expert can trust and act on.
+The system follows one strict rule: every number in an answer must come from a verified calculation tool. If a calculation has not been performed by a tool, the number cannot appear in the response. After each response, the application compares the financial figures in the answer with the original calculation output. If a value differs by more than fifty cents, the application displays a warning. If the numbers match, the user sees a verification badge.
 
-### The solution
+A user begins by entering information about income, expenses, savings, debt, and their main financial goal. The application immediately calculates a financial health score from 0 to 100 based on cash flow, emergency fund coverage, debt to income ratio, and savings rate.
 
-FinPath AI is a personal finance copilot built on IBM watsonx Orchestrate. It enforces
-one strict rule: **the agent must call a deterministic Python tool for every number it
-reports.** If a tool is not called, the number does not appear. This is not a guideline
-or a prompt suggestion — it is a structural constraint enforced by the agent YAML and
-verified programmatically in `api_client.py` after every turn.
+The user can then ask questions such as, "Can I invest 300 dollars each month while maintaining three months of emergency savings?" The agent uses the user's actual financial profile to compare strategies, calculate projected savings, analyze monthly cash flow, and perform a stress test. The user can also ask follow up questions, such as what would happen if their income decreased by 10 percent. The system compares the new results with the previous results.
 
-A user describes their financial situation through a three-step profile wizard: income
-breakdown, monthly expenses, savings balance, debt details, and a primary goal. As they
-type, a live financial health score (0–100) updates instantly using local math — four
-sub-scores covering cash flow, emergency fund coverage, debt-to-income ratio, and savings
-rate — with an ordered list of priorities. No API call, no token, no latency.
+A second specialist agent answers educational questions about topics such as emergency funds, compound interest, debt repayment, and savings rates. It retrieves information from a verified knowledge base and includes citations with its answers.
 
-They then ask a question. FinPath AI sends the full profile and the question to a
-watsonx Orchestrate agent running a ReAct loop. The agent reasons through the question,
-selects the appropriate tool (e.g. `debt_payoff_months`, `stress_test`,
-`multi_debt_plan`), calls it with the user's exact values, and quotes the result
-verbatim. Every dollar amount and percentage in the reply is cross-checked against the
-raw tool output by `api_client._verify_figures()`. A ✓ verified badge confirms no
-hallucination; a ⚠ warning appears if any figure deviates by more than $0.51.
+FinPath AI uses only synthetic data and does not recommend specific financial products or investments. It also includes a demo mode so the application remains functional if the AI agent is temporarily unavailable. Every response ends by reminding users that the information is educational and not financial advice.
 
-Multi-turn conversation is a first-class feature. Follow-up questions like "what if I
-paid $100 more a month?" reuse the same Orchestrate thread — the agent always has the
-previous answer and explicitly compares old versus new numbers.
-
-For conceptual questions ("why should I build an emergency fund before investing?"), a
-second agent — `finpath_kb_agent` — retrieves from a four-document knowledge base
-covering emergency funds, compound interest, debt repayment strategies, and the
-savings-rate framework. Every factual claim is backed by a document citation.
-
-The underlying math lives in `tools/core/finance.py` — 12 pure Python functions, zero
-external dependencies, fully testable offline. GitHub Actions runs 217 unit tests on
-every push. The app is deployed on Streamlit Community Cloud and continues to function
-in Demo mode (health card, projections) even when the Orchestrate agent is unreachable.
-
-FinPath AI is designed for anyone facing a real financial decision who needs an answer
-they can verify — not an estimate they have to trust.
-
-### Personal and team productivity
-
-FinPath AI directly addresses personal financial productivity. What previously required
-hours of manual spreadsheet work — building a debt payoff table, stress-testing a budget
-against an income shock, comparing savings strategies side by side — now takes a single
-five-minute conversational session. A user enters their numbers once and can ask unlimited
-follow-up questions in the same thread, with the agent always comparing the new result
-against the previous one. There is no context-switching between tools, no formula
-maintenance, and no risk of a miscalculation going unnoticed — the verification badge
-confirms every figure after each turn.
-
-For teams working on financial wellness programmes, FinPath AI's architecture also
-demonstrates a productivity pattern: deterministic tools registered on a shared
-Orchestrate instance mean any team member can query the same verified calculation
-engine through natural language, without writing code or maintaining spreadsheets.
-The 217-test suite and GitHub Actions CI pipeline mean the underlying math can be
-updated and re-deployed with confidence, keeping the shared tool reliable as assumptions
-change.
+FinPath AI directly improves personal financial productivity. What previously required hours of manual spreadsheet work — building a debt payoff schedule, stress testing a budget against an income drop, comparing two savings strategies side by side — now takes a single five-minute conversational session. A user enters their numbers once and can ask unlimited follow-up questions in the same thread, with the agent always comparing the new result against the previous one. There is no context switching between tools, no formula maintenance, and no risk of a miscalculation going unnoticed. The verification badge confirms every figure after each response, so users can act on the results with confidence instead of spending additional time double-checking them.
 
 ---
 
-## Technology Statement
+## Written statement on technology
 
-### IBM Bob
+IBM Bob was the primary development environment for FinPath AI. I used Bob in Agent mode throughout the project to develop features, identify bugs, improve the interface, and document the system.
 
-IBM Bob was the primary development environment for FinPath AI. Every significant code
-change in the project was made using Bob in Agent mode:
+One important issue Bob helped identify was a silent interest rate error. When a user entered an interest rate as 20 instead of 0.20, the application interpreted it as a 2000 percent annual rate without displaying a warning. Bob helped add input validation and created regression tests for this issue. These changes increased the total test count from 193 to 217.
 
-- **Repository cleanup** — Bob identified and removed untracked `__pycache__`, `.pyc`,
-  and stray `.gitignore` files, and tightened `.gitignore` rules. All 193 tests at the
-  time still passed.
+Bob also helped create the system architecture documentation, including a diagram showing how information moves from the user interface to the watsonx Orchestrate agent, then to the calculation tools, and finally back to the user. It was also used to improve the landing page, the step by step financial profile wizard, and the results panel. Bob supported the documentation for responsible AI, data sources, deployment, and project changes.
 
-- **Rate-validation bug fix** — Bob diagnosed a silent miscalculation: debt rates
-  entered as `20` (percent) instead of `0.20` (decimal) would produce a 2000% APR with
-  no error. Bob added `_validate_rates()` to `tools/core/finance.py` and wrote 24
-  regression tests covering the boundary. Test count moved to 217 and has stayed there.
+Bob's contribution to the project was itself a productivity demonstration. Each session started with a plain-English instruction. Bob investigated the codebase, proposed the minimal change, applied it, and ran the tests without leaving the editor. The rate-validation bug fix, which could have taken hours to track down manually, was identified, patched, and regression-tested in a single Bob session. Using Bob in Agent mode throughout the project meant features were delivered faster, with fewer manual steps, and with test coverage verified at every stage.
 
-- **Architecture documentation** — Bob authored `docs/ARCHITECTURE.md`, including a
-  Mermaid system-flow diagram, a full tool reference table, and the guardrails summary,
-  all grounded in the actual agent YAML and source files rather than speculative prose.
+IBM watsonx Orchestrate provides the agent runtime for FinPath AI. The main agent uses a ReAct reasoning process. Its instructions require it to use a verified calculation tool for every number, reproduce tool results accurately, state its assumptions, compare previous and updated results, and include the educational disclaimer.
 
-- **README and documentation** — Bob drafted the Built with Bob, Data sources,
-  Responsible AI, Deploy, and profile-generator sections of `README.md`.
+Twelve calculation tools are connected to the platform. They support cash flow analysis, debt payoff calculations, savings growth, scenario comparison, stress testing, emergency fund analysis, goal planning, and multi debt strategies. The tools receive the user's exact inputs and return the calculated results.
 
-- **UI refinements** — Bob applied targeted diffs to `app/main.py` for chip-wrapping
-  layout, the demo architecture section, and hero-panel polish.
+A second agent answers conceptual financial questions. It retrieves cited information from a knowledge base containing four personal finance explainers. It does not perform calculations.
 
-- **Profile generator docs** — Bob reviewed `tools/generate_profile.py` and
-  `data/finpath_profile_young.json` (commit 9b3e100) and added the "Generating sample
-  profiles" section to the README.
-
-All sessions are logged in `bob_sessions/` with screenshots.
-
-Bob's contribution was itself a productivity demonstration: each session started with a
-plain-English instruction, Bob investigated the codebase, proposed the minimal change,
-applied it, and ran the tests — all without leaving the editor. The rate-validation bug
-fix, which could have taken hours to track down manually, was identified, patched, and
-regression-tested in a single Bob session.
-
-### IBM watsonx Orchestrate
-
-watsonx Orchestrate is the agent runtime that makes FinPath AI's core guarantee possible.
-
-**Agent definition** — `agents/finpath_agent.yaml` defines `finpath_agent` with
-`style: react_core` (a ReAct loop). The instructions are explicit: use a tool for every
-number, quote the tool's `summary` field verbatim, state all assumptions, compare old
-and new numbers on follow-ups, and close every reply with the disclaimer.
-
-**Tool registration** — the 12 `@tool`-decorated wrappers in `tools/` are imported
-with `orchestrate tools import --kind python`. The ADK generates JSON schemas
-automatically from Python type annotations. Tool wrappers contain no logic — they
-delegate entirely to `tools/core/finance.py`.
-
-**Knowledge base and RAG agent** — `finpath_kb` is defined in
-`knowledge/finpath_kb.yaml` and indexes four plain-text documents. `finpath_kb_agent`
-is a collaborator agent that `finpath_agent` delegates to for conceptual questions. It
-retrieves from the vector index and must cite the source document and section in every
-response. It never performs arithmetic.
-
-**Thread continuity** — `RunClient.create_run()` accepts a `thread_id`. The first
-message returns a new `thread_id`; every follow-up passes it back. Orchestrate maintains
-conversation context server-side — no state is stored in the Streamlit app.
-
-**Credential resolution** — the app resolves credentials in priority order:
-`st.secrets` (Streamlit Cloud) → environment variables → ADK local config
-(`~/.wxo/`). Demo mode activates automatically if the agent is unreachable, so the
-health card and projections remain functional for judges without live credentials.
+Conversation continuity is maintained by watsonx Orchestrate through server side threads. If the agent is unavailable, the application automatically switches to demo mode so users can still explore the health score and financial projections.
